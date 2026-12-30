@@ -1,0 +1,13 @@
+services:
+  slipway:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATA_DIR: /app/data
+      INBOX_DIR: /app/inbox
+    # Local only. Put an HTTPS proxy in front to open it to the internet.
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: ["./data:/app/data", "./inbox:/app/inbox"]
+    restart: unless-stopped
