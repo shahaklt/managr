@@ -1,5 +1,5 @@
 services:
-  slipway:
+  managr:
     build: .
     env_file: .env
     environment:

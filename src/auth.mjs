@@ -43,7 +43,7 @@ export function installAuth(app, { dir, secure, log = console.log }) {
   const file = path.join(dir, "auth.json");
   const auth = { password: "", sessions: [], keys: [], ...readJson(file, {}) };
   const save = () => writeJson(file, auth);
-  const COOKIE = secure ? "__Host-slipway" : "slipway";
+  const COOKIE = secure ? "__Host-managr" : "managr";
   // Only someone who can read the server's console can claim a new install.
   const setupCode = auth.password ? "" : randomBytes(6).toString("hex");
   if (setupCode) log("Setup code: " + setupCode);
@@ -84,7 +84,7 @@ export function installAuth(app, { dir, secure, log = console.log }) {
     res.json({ setup: !auth.password, signedIn: !!session(req) }),
   );
   app.post("/auth/setup", (req, res) => {
-    check(!auth.password, "Slipway already has a password.", 409);
+    check(!auth.password, "Managr already has a password.", 409);
     guard(req.ip);
     if (String(req.body?.code ?? "").trim() !== setupCode) {
       miss(req.ip);
@@ -132,7 +132,7 @@ export function installAuth(app, { dir, secure, log = console.log }) {
     addKey(name) {
       name = String(name ?? "").trim().slice(0, 60);
       check(name, "Name the key after the tool that will use it.");
-      const token = "slip_" + secret();
+      const token = "managr_" + secret();
       auth.keys.push({
         id: id(),
         name,

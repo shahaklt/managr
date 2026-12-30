@@ -17,7 +17,7 @@ import { youtube } from "../src/youtube.mjs";
 import * as media from "../src/media.mjs";
 
 const PASSWORD = "correct horse battery";
-const folder = () => fs.mkdtempSync(path.join(os.tmpdir(), "slipway-test-"));
+const folder = () => fs.mkdtempSync(path.join(os.tmpdir(), "managr-test-"));
 let made = 0;
 function clip(dir, name = "clip.mp4") {
   const file = path.join(dir, name);
@@ -251,7 +251,7 @@ test("HTTP: setup, sessions, keys, ingest and connect", async (t) => {
     fetch(base + url, {
       method,
       redirect: "manual",
-      headers: { cookie, "X-Slipway": "1", ...(body && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...headers },
+      headers: { cookie, "X-Managr": "1", ...(body && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...headers },
       body: body instanceof FormData ? body : body && JSON.stringify(body),
     });
   assert.equal((await call("GET", "/")).status, 200);
@@ -281,7 +281,7 @@ test("HTTP: setup, sessions, keys, ingest and connect", async (t) => {
     return f;
   };
   const bytes = fs.readFileSync(clip(dir));
-  const bearer = { cookie: "", "X-Slipway": "", Authorization: "Bearer " + key };
+  const bearer = { cookie: "", "X-Managr": "", Authorization: "Bearer " + key };
   const first = await call("POST", "/api/v1/videos", form(), bearer);
   assert.equal(first.status, 201);
   const made = await first.json();

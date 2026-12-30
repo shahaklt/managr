@@ -134,7 +134,7 @@ export const youtube = {
   },
 
   async subtitles({ channel, post, srt, language }) {
-    const boundary = "slipway" + Date.now();
+    const boundary = "managr" + Date.now();
     const meta = {
       snippet: { videoId: post.remoteId, language, name: "" },
     };

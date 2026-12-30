@@ -14,7 +14,7 @@ export async function probe(file) {
     info = JSON.parse(stdout);
   } catch (e) {
     check(e.code !== "ENOENT", "Install ffmpeg on the server first.", 500);
-    check(false, "This file is not a video Slipway can read.");
+    check(false, "This file is not a video Managr can read.");
   }
   const video = info.streams.find(
     (s) => s.codec_type === "video" && !s.disposition?.attached_pic,

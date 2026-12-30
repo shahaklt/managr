@@ -18,7 +18,7 @@ export function openStore(dir) {
       if (p.status === "uploading") {
         p.status = "uncertain";
         p.error =
-          "Slipway stopped during this upload. Check the channel before you retry.";
+          "Managr stopped during this upload. Check the channel before you retry.";
       }
   }
   save();

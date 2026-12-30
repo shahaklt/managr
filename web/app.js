@@ -24,7 +24,7 @@ function say(text) {
 async function api(method, url, body) {
   const r = await fetch(url, {
     method,
-    headers: { "X-Slipway": "1", ...(body ? { "Content-Type": "application/json" } : {}) },
+    headers: { "X-Managr": "1", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body && JSON.stringify(body),
   });
   const data = await r.json().catch(() => ({}));
@@ -76,8 +76,8 @@ function gate(setup) {
         }
       },
     },
-    h("h2", {}, setup ? "Set up Slipway" : "Sign in to Slipway"),
-    setup && field("Setup code", h("input", { name: "code", required: true, autocomplete: "off" }), "Printed in the server log when Slipway starts."),
+    h("h2", {}, setup ? "Set up Managr" : "Sign in to Managr"),
+    setup && field("Setup code", h("input", { name: "code", required: true, autocomplete: "off" }), "Printed in the server log when Managr starts."),
     field(
       setup ? "New password" : "Password",
       h("input", { name: "password", type: "password", required: true, minLength: setup ? 12 : 0, autocomplete: setup ? "new-password" : "current-password" }),
@@ -196,7 +196,7 @@ function videoView(v) {
         h("span", { class: "soft" }, [v.duration && Math.round(v.duration) + " s", v.subtitles && "subtitles ready", "from " + v.source].filter(Boolean).join(", ")),
         h("button", {
           class: "plain push",
-          onclick: act(async () => confirm("Delete this video from Slipway? Published posts stay online.") && api("DELETE", "/api/videos/" + v.id)),
+          onclick: act(async () => confirm("Delete this video from Managr? Published posts stay online.") && api("DELETE", "/api/videos/" + v.id)),
         }, "Delete"),
       ),
       v.status === "processing" && h("p", { class: "soft" }, "Reading the video…"),
@@ -271,7 +271,7 @@ function uploadView() {
         e.preventDefault();
         const x = new XMLHttpRequest();
         x.open("POST", "/api/videos");
-        x.setRequestHeader("X-Slipway", "1");
+        x.setRequestHeader("X-Managr", "1");
         x.upload.onprogress = (p) => (bar.value = p.loaded / p.total);
         x.onloadend = () => {
           bar.hidden = true;
@@ -281,7 +281,7 @@ function uploadView() {
             out = JSON.parse(x.responseText);
           } catch {}
           if (x.status >= 400 || !x.status) return say(out.error || "The upload did not finish. Try again.");
-          say(out.duplicate ? "Slipway already has this video." : "Video added");
+          say(out.duplicate ? "Managr already has this video." : "Video added");
           form.reset();
           refresh(true);
         };
@@ -305,11 +305,11 @@ function videosPage() {
   };
   const names = ["To review", "On the way", "Posted"];
   if (!state.channels.length)
-    return [h("section", {}, h("h2", {}, "Connect a channel first"), h("p", { class: "soft" }, "Slipway needs somewhere to publish. Then point your video generator at it."), h("div", {}, h("button", { class: "main", onclick: () => (location.hash = "channels") }, "Go to Channels")))];
+    return [h("section", {}, h("h2", {}, "Connect a channel first"), h("p", { class: "soft" }, "Managr needs somewhere to publish. Then point your video generator at it."), h("div", {}, h("button", { class: "main", onclick: () => (location.hash = "channels") }, "Go to Channels")))];
   return [
     h("section", {}, h("h2", {}, "Next 7 days"), h("p", { class: "hint" }, "Times are shown in your time zone, " + zone + "."), weekView()),
     h("section", {}, uploadView()),
-    state.inboxErrors.length > 0 && h("section", {}, h("h2", {}, "Files Slipway could not take"), h("div", { class: "list panel" }, state.inboxErrors.map((f) => h("div", {}, h("code", {}, f.name), h("span", { class: "bad" }, f.error))))),
+    state.inboxErrors.length > 0 && h("section", {}, h("h2", {}, "Files Managr could not take"), h("div", { class: "list panel" }, state.inboxErrors.map((f) => h("div", {}, h("code", {}, f.name), h("span", { class: "bad" }, f.error))))),
     names.map((name, i) => {
       const list = state.videos.filter((v) => group(v) === i);
       if (!list.length) return null;
@@ -439,7 +439,7 @@ function sourcesPage() {
       "section",
       {},
       h("h2", {}, "Send videos from your generator"),
-      h("div", { class: "panel" }, h("p", {}, "Have your generator make this request when a video is finished. Slipway captions it and posts it to your channels."), h("pre", {}, h("code", {}, example)), h("p", { class: "hint" }, "Optional fields: title, description, tags, channels, publish_at, external_id. Sending a title and description skips the automatic copy.")),
+      h("div", { class: "panel" }, h("p", {}, "Have your generator make this request when a video is finished. Managr captions it and posts it to your channels."), h("pre", {}, h("code", {}, example)), h("p", { class: "hint" }, "Optional fields: title, description, tags, channels, publish_at, external_id. Sending a title and description skips the automatic copy.")),
     ),
     h(
       "section",
@@ -475,7 +475,7 @@ function render() {
   const now = page();
   root.replaceChildren(
     h("header", {}, h("div", {},
-      h("h1", { class: "brand" }, h("img", { src: "/icon.svg", alt: "" }), "Slipway"),
+      h("h1", { class: "brand" }, h("img", { src: "/icon.svg", alt: "" }), "Managr"),
       h("nav", {}, Object.entries(pages).map(([k, [name]]) => h("a", { href: "#" + k, "aria-current": k === now ? "page" : undefined }, name))),
       h("button", { class: "plain", onclick: async () => { await api("POST", "/auth/logout"); location.reload(); } }, "Sign out"))),
     h("main", {}, pages[now][1]().flat(9).filter(Boolean)),

@@ -43,7 +43,7 @@ export function createApp({
       req.method === "GET" ||
         req.method === "HEAD" ||
         req.path.startsWith("/api/v1/") ||
-        req.get("X-Slipway"),
+        req.get("X-Managr"),
       "Request blocked.",
       403,
     );
@@ -156,7 +156,7 @@ export function createApp({
     const { platform } = req.params;
     const keys = Object.hasOwn(platforms, platform) && db.apps[platform];
     check(keys, "Add the app's client ID and secret first.");
-    check(platform !== "tiktok" || secure, "TikTok needs Slipway on an HTTPS address.");
+    check(platform !== "tiktok" || secure, "TikTok needs Managr on an HTTPS address.");
     for (const [k, p] of pending) if (p.expires < Date.now()) pending.delete(k);
     const state = secret();
     pending.set(state, {

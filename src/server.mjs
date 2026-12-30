@@ -27,7 +27,7 @@ const app = createApp({
 });
 const server = app.listen(port, host, (e) => {
   if (e) throw e;
-  console.log("Slipway is at " + publicUrl);
+  console.log("Managr is at " + publicUrl);
 });
 // Large videos on slow lines take longer than Node's five minute default.
 server.requestTimeout = 0;
