@@ -31,6 +31,16 @@ export function verifyPassword(password, stored) {
   );
 }
 
+export function newKey(name) {
+  name = String(name ?? "").trim().slice(0, 60);
+  check(name, "Name the key after the tool that will use it.");
+  const token = "managr_" + secret();
+  return {
+    token,
+    record: { id: id(), name, hash: sha256(token), created: Date.now(), used: 0 },
+  };
+}
+
 const cookies = (header = "") =>
   Object.fromEntries(
     header.split(";").map((part) => {
@@ -130,16 +140,8 @@ export function installAuth(app, { dir, secure, log = console.log }) {
     },
     keys: () => auth.keys.map(({ hash, ...k }) => k),
     addKey(name) {
-      name = String(name ?? "").trim().slice(0, 60);
-      check(name, "Name the key after the tool that will use it.");
-      const token = "managr_" + secret();
-      auth.keys.push({
-        id: id(),
-        name,
-        hash: sha256(token),
-        created: Date.now(),
-        used: 0,
-      });
+      const { token, record } = newKey(name);
+      auth.keys.push(record);
       save();
       return token;
     },

@@ -98,7 +98,14 @@ export function createApp({
   );
   app.get("/api/v1/channels", apiKey, (req, res) =>
     res.json(
-      db.channels.map((c) => ({ id: c.id, name: c.name, platform: c.platform })),
+      db.channels.map((c) => ({
+        id: c.id,
+        name: c.name,
+        platform: c.platform,
+        mode: c.mode,
+        paused: c.paused,
+        takes_unassigned: c.takesAll,
+      })),
     ),
   );
 

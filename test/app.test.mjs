@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { DateTime } from "luxon";
 import { openStore } from "../src/store.mjs";
 import { pipeline } from "../src/pipeline.mjs";
@@ -299,4 +299,69 @@ test("HTTP: setup, sessions, keys, ingest and connect", async (t) => {
   assert.ok(!fs.existsSync(path.join(dir, "videos", made.id)));
   await call("POST", "/auth/logout");
   assert.equal((await call("GET", "/api/state")).status, 401);
+});
+
+test("command line: setup, connect, send and status", async (t) => {
+  const home = folder(), data = folder();
+  const cli = (args, { env = {}, input = "" } = {}) =>
+    new Promise((resolve) => {
+      const child = execFile(
+        process.execPath,
+        [path.join(import.meta.dirname, "../src/cli.mjs"), ...args],
+        { env: { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home, ...env } },
+        (e, out, err) => resolve({ code: e ? e.code : 0, out, err }),
+      );
+      child.stdin.end(input);
+    });
+  // A copy, so setup cannot touch this checkout's .env.
+  const copy = folder(), root = path.join(import.meta.dirname, "..");
+  fs.cpSync(path.join(root, "src"), path.join(copy, "src"), { recursive: true });
+  for (const f of [".env.example", "package.json"]) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(copy, "node_modules"));
+  const { dir, store, work, channel } = await rig();
+  const probe = createApp({ store, work, publicUrl: "http://localhost", log: () => {} }).listen(0, "127.0.0.1");
+  await new Promise((r) => probe.once("listening", r));
+  const port = String(probe.address().port);
+  const setup = () =>
+    new Promise((resolve) =>
+      execFile(process.execPath, [path.join(copy, "src/cli.mjs"), "setup"],
+        { env: { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home, DATA_DIR: dir, PORT: port } },
+        (e, out, err) => resolve({ code: e ? e.code : 0, out, err })));
+  const blocked = await setup();
+  assert.equal(blocked.code, 1);
+  assert.match(blocked.err, /already running/);
+  await new Promise((r) => { probe.close(r); probe.closeAllConnections(); });
+
+  const ready = await setup();
+  assert.equal(ready.code, 0, ready.err);
+  assert.ok(fs.existsSync(path.join(copy, ".env")));
+  const config = path.join(home, "managr", "cli.json");
+  const { url, key } = JSON.parse(fs.readFileSync(config, "utf8"));
+  assert.equal(fs.statSync(config).mode & 0o777, 0o600);
+  assert.ok(!ready.out.includes(key));
+  assert.equal((await setup()).code, 0);
+  assert.equal(JSON.parse(fs.readFileSync(config, "utf8")).key, key, "setup again keeps the key");
+
+  channel();
+  const server = createApp({ store, work, publicUrl: "http://localhost", log: () => {} }).listen(Number(port), "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const doctor = JSON.parse((await cli(["doctor"])).out);
+  assert.equal(doctor.channels[0].mode, "review");
+  const file = clip(data);
+  const sent = JSON.parse((await cli(["send", file, "--context", "A color", "--external-id", "j1", "--channels", "main"])).out);
+  assert.equal(sent.duplicate, false);
+  assert.equal(store.db.videos[0].context, "A color");
+  await work.settled();
+  assert.equal(JSON.parse((await cli(["send", file])).out).duplicate, true);
+  assert.equal(JSON.parse((await cli(["status", sent.id])).out).posts[0].status, "review");
+  const wrong = await cli(["send", file, "--channels", "nope"]);
+  assert.equal(wrong.code, 1);
+  assert.match(wrong.err, /No channel called nope/);
+  const other = await cli(["doctor"], { env: { MANAGR_URL: "http://127.0.0.1:1" } });
+  assert.match(other.err, /Not connected/, "the saved key stays with its address");
+  assert.equal((await cli(["connect", url], { input: "bad\n" })).code, 1);
+  fs.rmSync(config);
+  assert.equal((await cli(["connect", url], { input: key + "\n" })).code, 0);
+  assert.equal((await cli(["doctor"])).code, 0);
 });

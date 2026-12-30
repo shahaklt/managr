@@ -4,23 +4,39 @@ Point your video generator at Managr. It writes the titles, descriptions, tags a
 
 Managr does not make videos. It takes finished MP4, MOV or WebM files from any tool.
 
+## Set up with a coding agent
+
+Works with Claude Code, Codex, Cursor, Gemini CLI, OpenCode or any agent that can run shell commands. Open the project that makes your videos and say:
+
+> Read /path/to/managr/SETUP.md and connect Managr to this project.
+
+The agent installs Managr, finds where your project finishes a video, and adds the step that sends it. You choose the password and connect the channels yourself.
+
 ## Start
 
 You need Node 22 or newer and ffmpeg.
 
 ```
-cp .env.example .env
 npm install
+npm run setup
 npm start
 ```
 
-Open the address it prints and enter the setup code from the log. With Docker, use `docker compose up --build` after creating `.env`; on Linux, `data` and `inbox` must be writable by user 1000.
+`npm run setup` creates `.env`, checks ffmpeg and saves an API key for the command line tool. Open the address `npm start` prints and enter the setup code from the log. With Docker, use `docker compose up --build` after `cp .env.example .env`; on Linux, `data` and `inbox` must be writable by user 1000.
 
 To open Managr from other devices, put an HTTPS proxy in front and set `PUBLIC_URL` to its address.
 
 Forgot the password? Run `npm run reset-password`, then restart.
 
 ## Send videos
+
+**Command line.** From any folder on the same computer:
+
+```
+node /path/to/managr/src/cli.mjs send finished.mp4 --context "What happens in this video"
+```
+
+It prints JSON and exits with an error code if the video was not accepted. Run it with `--help` for the other commands.
 
 **API.** Create a key under Sources, then:
 
@@ -41,7 +57,7 @@ curl http://localhost:4000/api/v1/videos \
 | `publish_at` | ISO 8601 time. Default: the channel's next free slot |
 | `external_id` | Your own ID. Sending it twice never posts twice |
 
-`GET /api/v1/videos/:id` returns the status and links. `GET /api/v1/channels` lists the channels.
+`GET /api/v1/videos/:id` returns the status and links. `GET /api/v1/channels` lists the channels and whether each one posts automatically.
 
 **Folder.** Save files into `INBOX_DIR`. For details, save `clip.json` with the fields above before `clip.mp4`. Managr copies the files and never changes the originals.
 

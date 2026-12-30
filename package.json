@@ -8,7 +8,11 @@
   "engines": {
     "node": ">=22"
   },
+  "bin": {
+    "managr": "src/cli.mjs"
+  },
   "scripts": {
+    "setup": "node src/cli.mjs setup",
     "start": "node --env-file-if-exists=.env src/server.mjs",
     "reset-password": "node --env-file-if-exists=.env src/reset-password.mjs",
     "test": "node --test test/*.test.mjs"
